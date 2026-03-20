@@ -55,15 +55,10 @@ edge-tts
 
 ## Модели — скачивание
 
-Все модели лежат в `~/ruslan/`. Прокси обязателен для скачивания.
+
 
 ```bash
-conda activate test
 
-export http_proxy="http://127.0.0.1:12334"
-export https_proxy="http://127.0.0.1:12334"
-export all_proxy="http://127.0.0.1:12334"
-export HF_HUB_DISABLE_XET=1
 
 # Whisper turbo (1.6 GB)
 hf download openai/whisper-large-v3-turbo \
