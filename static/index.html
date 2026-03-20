@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab AI RUDN Translate</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --border: #2a2d3a;
+    --text: #e4e4e7; --muted: #71717a; --accent: #6366f1;
+    --accent2: #818cf8; --red: #ef4444; --green: #22c55e;
+    --yellow: #eab308; --surface2: #22252f; --blue: #3b82f6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 2px; }
+  .subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .panel-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  select, button { padding: 7px 14px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.85rem; cursor: pointer; transition: all 0.15s; }
+  select:hover, button:hover { border-color: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  label { font-size: 0.85rem; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  .btn-rec { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; min-width: 100px; }
+  .btn-rec:hover { background: var(--accent2); }
+  .btn-rec.on { background: var(--red); border-color: var(--red); animation: pulse 1.5s infinite; }
+  .btn-sw { background: var(--yellow); border-color: var(--yellow); color: #000; font-weight: 600; }
+  .btn-save { background: var(--green); border-color: var(--green); color: white; font-weight: 600; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+  .toggle { position: relative; width: 40px; height: 22px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle .sl { position: absolute; inset: 0; background: var(--border); border-radius: 11px; transition: 0.2s; }
+  .toggle .sl::before { content:''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: var(--text); border-radius: 50%; transition: 0.2s; }
+  .toggle input:checked+.sl { background: var(--accent); }
+  .toggle input:checked+.sl::before { transform: translateX(18px); }
+
+  .status-bar { display: flex; gap: 12px; align-items: center; padding: 8px 14px; background: var(--surface); border-radius: 7px; margin-bottom: 12px; font-size: 0.82rem; border: 1px solid var(--border); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); }
+  .dot.rec { background: var(--red); animation: pulse 1s infinite; }
+  .meter { width: 80px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .meter-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.1s; }
+
+  .transcript { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; min-height: 280px; max-height: 55vh; overflow-y: auto; padding: 16px; margin-bottom: 12px; line-height: 1.7; }
+  .transcript:empty::before { content: 'Нажмите Start и говорите...'; color: var(--muted); font-style: italic; }
+
+  .seg { margin-bottom: 10px; }
+  .seg .ts { color: var(--accent); font-size: 0.78rem; font-family: monospace; margin-right: 6px; }
+  .seg .mdl { color: var(--yellow); font-size: 0.68rem; margin-right: 5px; }
+  .seg .lang { color: var(--muted); font-size: 0.72rem; margin-right: 5px; }
+  .seg .proc { color: var(--muted); font-size: 0.72rem; float: right; }
+  .seg .orig { display: block; }
+  .seg .tr { display: block; margin: 2px 0 0 18px; padding-left: 10px; border-left: 2px solid var(--blue); color: var(--blue); font-size: 0.9em; }
+  .seg .spk { display: inline-block; margin-left: 6px; cursor: pointer; font-size: 0.8rem; color: var(--accent2); }
+  .seg .spk:hover { color: var(--accent); }
+
+  .saved { margin-top: 18px; }
+  .saved h3 { font-size: 0.95rem; margin-bottom: 8px; color: var(--muted); }
+  .saved-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; margin-bottom: 4px; font-size: 0.82rem; }
+  .saved-item a { color: var(--accent); text-decoration: none; }
+
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100; justify-content:center; align-items:center; }
+  .overlay.on { display:flex; }
+  .overlay-box { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:28px 44px; text-align:center; }
+  .spin { width:36px; height:36px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:sp 0.8s linear infinite; margin:0 auto 14px; }
+  @keyframes sp { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay"><div class="overlay-box"><div class="spin"></div><div id="overlayText">...</div></div></div>
+<div class="container">
+  <h1>Lab AI RUDN Translate</h1>
+  <p class="subtitle" id="statusInfo">Loading...</p>
+
+  <div class="panel">
+    <div class="panel-title">Recognition Model</div>
+    <div class="row">
+      <button class="btn-rec" id="btnRec" onclick="toggleRec()">Start</button>
+      <select id="selWhisper"></select>
+      <button class="btn-sw" onclick="switchWhisper()">Switch</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Language & Translation</div>
+    <div class="row">
+      <label>Source: <select id="selSrc" onchange="sendCfg()">
+        <option value="auto">Auto</option>
+        <option value="ru" selected>Русский</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="ar">العربية</option>
+        <option value="uk">Українська</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="tr">Türkçe</option>
+        <option value="hi">हिन्दी</option>
+      </select></label>
+
+      <span style="color:var(--muted)">→</span>
+
+      <label>Target: <select id="selTgt" onchange="sendCfg()">
+        <option value="">— off —</option>
+        <option value="en" selected>English</option>
+        <option value="ru">Русский</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="ar">العربية</option>
+        <option value="uk">Українська</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="tr">Türkçe</option>
+        <option value="hi">हिन्दी</option>
+      </select></label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Voice Synthesis</div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="chkTts" onchange="sendCfg()"><span class="sl"></span></label>
+      <span>Озвучивать перевод</span>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:12px;">
+    <button class="btn-save" onclick="saveTranscript()">Save</button>
+    <button onclick="clearAll()">Clear</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="dot" id="dot"></div>
+    <span id="stText">Disconnected</span>
+    <div class="meter"><div class="meter-fill" id="mFill"></div></div>
+    <span id="stats" style="margin-left:auto;color:var(--muted)"></span>
+  </div>
+
+  <div class="transcript" id="box"></div>
+
+  <div class="saved"><h3>Saved Transcripts</h3><div id="savedList"></div></div>
+</div>
+
+<script>
+const SR=16000, CHUNK=3, VAD_TH=0.008, SIL_MS=1500;
+let ws,rec=false,actx,stream,proc,abuf=[],silT=null,segIdx=0,segs=[],sessT=null,curWhisper=null;
+
+function connectWS(){
+  const p=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${p}://${location.host}/ws/transcribe`);
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{$('dot').classList.add('ok');$('stText').textContent='Connected';sendCfg()};
+  ws.onclose=()=>{$('dot').classList.remove('ok');$('stText').textContent='Disconnected';setTimeout(connectWS,2000)};
+  ws.onerror=()=>ws.close();
+  ws.onmessage=async(e)=>{
+    if(typeof e.data==='string'){
+      const d=JSON.parse(e.data);
+      if(d.type==='transcription'){
+        if(d.tts_audio){pendingTTS=d;return}
+        addSeg(d);
+      }
+    } else {
+      if(pendingTTS){
+        const d=pendingTTS; pendingTTS=null;
+        addSeg(d);
+        playAudio(e.data);
+      }
+    }
+  };
+}
+let pendingTTS=null;
+
+function $(id){return document.getElementById(id)}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+function sendCfg(){
+  if(ws&&ws.readyState===1) ws.send(JSON.stringify({
+    type:'config',
+    src_lang:$('selSrc').value,
+    tgt_lang:$('selTgt').value,
+    tts:$('chkTts').checked,
+  }));
+}
+
+async function toggleRec(){rec?stopRec():await startRec()}
+
+async function startRec(){
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:SR,channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch(e){alert('Mic: '+e.message);return}
+  actx=new AudioContext({sampleRate:SR});
+  const src=actx.createMediaStreamSource(stream);
+  proc=actx.createScriptProcessor(4096,1,1);
+  abuf=[];silT=null;sessT=sessT||Date.now();
+  proc.onaudioprocess=(e)=>{
+    const inp=e.inputBuffer.getChannelData(0);
+    const rms=Math.sqrt(inp.reduce((s,v)=>s+v*v,0)/inp.length);
+    $('mFill').style.width=Math.min(100,(rms/0.05)*100)+'%';
+    if(rms>VAD_TH){abuf.push(new Float32Array(inp));silT=null}
+    else if(abuf.length>0){if(!silT)silT=Date.now();abuf.push(new Float32Array(inp));if(Date.now()-silT>SIL_MS)flush()}
+    if(abuf.reduce((s,b)=>s+b.length,0)>=SR*CHUNK*2)flush();
+  };
+  src.connect(proc);proc.connect(actx.destination);
+  rec=true;$('btnRec').textContent='Stop';$('btnRec').classList.add('on');$('dot').classList.add('rec');$('stText').textContent='Recording...';
+}
+
+function stopRec(){
+  if(abuf.length>0)flush();
+  proc&&proc.disconnect();actx&&actx.close();stream&&stream.getTracks().forEach(t=>t.stop());
+  rec=false;$('btnRec').textContent='Start';$('btnRec').classList.remove('on');$('dot').classList.remove('rec');$('stText').textContent='Connected';$('mFill').style.width='0%';
+}
+
+function flush(){
+  if(!abuf.length)return;
+  const len=abuf.reduce((s,b)=>s+b.length,0);
+  if(len<SR*0.5){abuf=[];silT=null;return}
+  const m=new Float32Array(len);let o=0;
+  for(const b of abuf){m.set(b,o);o+=b.length}
+  if(ws&&ws.readyState===1)ws.send(m.buffer);
+  abuf=[];silT=null;
+}
+
+function addSeg(d){
+  segIdx++;
+  const el=sessT?((Date.now()-sessT)/1000).toFixed(1):'0.0';
+  segs.push({text:d.text,translation:d.translation||'',src_lang:d.src_lang,tgt_lang:d.tgt_lang,timestamp:el,duration:d.duration});
+  const box=$('box'),div=document.createElement('div');
+  div.className='seg';
+  let h=`<span class="ts">${el}s</span><span class="lang">${d.src_lang}</span><span class="proc">${d.processing_time}s</span>`;
+  h+=`<span class="orig">${esc(d.text)}</span>`;
+  if(d.translation) h+=`<span class="tr">→ ${d.tgt_lang}: ${esc(d.translation)}<span class="spk" onclick="speak('${esc(d.translation).replace(/'/g,"\\'")}','${d.tgt_lang}')">🔊</span></span>`;
+  div.innerHTML=h;box.appendChild(div);box.scrollTop=box.scrollHeight;
+  $('stats').textContent=`#${segIdx} | ${d.duration}s | ${d.processing_time}s`;
+}
+
+function playAudio(arrayBuf){
+  const blob=new Blob([arrayBuf],{type:'audio/mpeg'});
+  const url=URL.createObjectURL(blob);
+  const a=new Audio(url);
+  a.onended=()=>URL.revokeObjectURL(url);
+  a.play().catch(e=>console.warn('Autoplay blocked',e));
+}
+
+async function speak(text,lang){
+  try{
+    const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang})});
+    if(!r.ok)throw new Error(await r.text());
+    const buf=await r.arrayBuffer();
+    playAudio(buf);
+  }catch(e){console.error('TTS:',e)}
+}
+
+function clearAll(){$('box').innerHTML='';segs=[];segIdx=0;sessT=rec?Date.now():null}
+
+async function saveTranscript(){
+  if(!segs.length){alert('Nothing');return}
+  const r=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({segments:segs})});
+  const res=await r.json();
+  if(res.error){alert(res.error);return}
+  alert(`Saved: ${res.txt} + ${res.srt}`);loadSaved();
+}
+
+async function switchWhisper(){
+  const m=$('selWhisper').value;
+  if(!m||m===curWhisper)return;
+  $('overlay').classList.add('on');$('overlayText').textContent=`Loading "${m}"...`;
+  try{
+    const r=await fetch('/api/whisper/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:m})});
+    const res=await r.json();
+    if(res.error)alert(res.error); else{curWhisper=res.model;updInfo()}
+  }catch(e){alert(e)}finally{$('overlay').classList.remove('on')}
+}
+
+function updInfo(){
+  const parts = [`STT: ${curWhisper||'—'}`, `Translate: ${window._nllb?'✓':'✗'}`, `Voice: ✓`];
+  $('statusInfo').textContent = parts.join(' | ');
+}
+
+async function loadStatus(){
+  try{
+    const r=await fetch('/api/status');const d=await r.json();
+    curWhisper=d.whisper;window._nllb=d.nllb_loaded;
+    const sel=$('selWhisper');sel.innerHTML='';
+    for(const m of d.whisper_available){const o=document.createElement('option');o.value=m;o.textContent=m;if(m===curWhisper)o.selected=true;sel.appendChild(o)}
+    updInfo();
+  }catch(e){$('statusInfo').textContent='Server offline'}
+}
+
+async function loadSaved(){
+  try{const r=await fetch('/api/transcripts');const f=await r.json();
+  $('savedList').innerHTML=f.map(x=>`<div class="saved-item"><span>${x.name}</span><a href="/api/download/${x.name}" download>↓</a></div>`).join('')||'<span style="color:var(--muted);font-size:0.82rem">No transcripts</span>'}catch(e){}
+}
+
+loadStatus();loadSaved();connectWS();
+</script>
+</body>
+</html>

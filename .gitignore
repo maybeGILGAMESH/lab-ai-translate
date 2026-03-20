@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+transcripts/
+tts_cache/
+
+*.mp3
+*.wav
+
+.env
+*.log
