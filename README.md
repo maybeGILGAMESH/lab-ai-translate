@@ -1,6 +1,6 @@
-# Whisper Translate Service
+# Lab-ai Translate Service
 
-> Сервис распознавания речи, машинного перевода и нейросетевой озвучки в реальном времени на базе OpenAI Whisper, Meta NLLB-200 и Microsoft Edge TTS.
+> Сервис распознавания речи, машинного перевода и нейросетевой озвучки в реальном времени на базе open-source models.
 
 **Стек:** Python 3.10 · FastAPI · PyTorch · Hugging Face Transformers · WebSocket · CUDA · edge-tts
 
