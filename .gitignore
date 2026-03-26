@@ -11,3 +11,6 @@ tts_cache/
 
 .env
 *.log
+firefox.tar.bz2
+docs/
+firefox/
