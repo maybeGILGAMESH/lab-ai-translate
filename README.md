@@ -202,8 +202,4 @@ python app.py --host 0.0.0.0 --port 8765
 | **large-v3 + NLLB = OOM** | Суммарно ~27 GB превышает 24 GB VRAM; используйте turbo или отключите перевод |
 | **ScriptProcessor deprecated** | Работает во всех текущих браузерах; миграция на AudioWorklet запланирована |
 
----
 
-## Лицензия
-
-MIT
